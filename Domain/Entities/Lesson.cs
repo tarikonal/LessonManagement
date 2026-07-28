@@ -1,14 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Domain.Enums;
 
 namespace Domain.Entities
 {
     public class Lesson : BaseEntity
     {
         public string Name { get; set; }
-        public ICollection<Session> Sessions { get; set; }
+        public Guid? BranchId { get; set; }
+        public Branch? Branch { get; set; }
+        public LanguageLevel? Level { get; set; }
+        public decimal Price { get; set; } = 0;
     }
 }
+

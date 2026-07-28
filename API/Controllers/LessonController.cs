@@ -1,12 +1,10 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Domain.Entities;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Mvc;
 using Domain.DTOs.Lesson;
 using Microsoft.AspNetCore.Authorization;
-using Domain.DTOs.Family;
 using System.Security.Claims;
-using Domain.DTOs.Session;
 using Microsoft.AspNetCore.Identity;
 
 namespace API.Controllers
@@ -27,7 +25,7 @@ namespace API.Controllers
         }
 
         [HttpGet("GetAllAsync")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Personel")]
         public async Task<ActionResult<IEnumerable<LessonDto>>> GetAllAsync()
         {
 
@@ -41,7 +39,7 @@ namespace API.Controllers
             var lessonDtos = _mapper.Map<IEnumerable<LessonDto>>(lessons);
             return Ok(lessonDtos);
         }
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Personel")]
         [HttpPost("AddAsync")]
         public async Task<ActionResult<LessonDto>> AddAsync(CreateLessonDto createLessonDto)
         {
@@ -50,11 +48,11 @@ namespace API.Controllers
             createLessonDto.EkleyenKullaniciId = Guid.TryParse(userId, out var guidUserId) ? guidUserId : (Guid?)null;
 
             var lessonDto = await _lessonService.CreateLessonAsync(createLessonDto);
-            return CreatedAtAction(nameof(GetAllAsync), new { id = lessonDto.Id }, lessonDto);
+            return CreatedAtAction(nameof(GetByIdAsync), new { id = lessonDto.Id }, lessonDto);
         }
 
         [HttpPut("UpdateAsync")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Personel")]
         public async Task<ActionResult<LessonDto>> UpdateAsync(UpdateLessonDto updateLessonDto)
         {
             try
@@ -76,7 +74,7 @@ namespace API.Controllers
                 var lesson = _mapper.Map<Lesson>(updateLessonDto);
 
                 var lessonDto = await _lessonService.UpdateLessonAsync(updateLessonDto);
-                return CreatedAtAction(nameof(GetAllAsync), new { id = lessonDto.Id }, lessonDto);
+                return CreatedAtAction(nameof(GetByIdAsync), new { id = lessonDto.Id }, lessonDto);
             }
             catch (Exception ex)
             {
@@ -96,7 +94,7 @@ namespace API.Controllers
         }
 
         [HttpDelete("DeleteAsync/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Personel")]
         public async Task<ActionResult<int>> DeleteAsync(Guid id)
         {
             var result = await _lessonService.DeleteLessonAsync(id);

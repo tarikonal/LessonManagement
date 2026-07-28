@@ -29,7 +29,7 @@ namespace Infrastructure.Services
         public async Task<LessonDto> CreateLessonAsync(CreateLessonDto createLessonDto)
         {
             var lesson = _mapper.Map<Lesson>(createLessonDto);
-            lesson.EklemeTarihi = DateTime.Now;
+            lesson.EklemeTarihi = DateTime.UtcNow;
 
             lesson.EkleyenKullaniciId = createLessonDto.EkleyenKullaniciId;
             _context.Lessons.Add(lesson);
@@ -67,7 +67,7 @@ namespace Infrastructure.Services
         public async Task<LessonDto> UpdateLessonAsync(UpdateLessonDto updateLessonDto)
         {
             var lesson = _mapper.Map<Lesson>(updateLessonDto);
-            lesson.GuncellemeTarihi = DateTime.Now;
+            lesson.GuncellemeTarihi = DateTime.UtcNow;
             lesson.GuncelleyenKullaniciId = updateLessonDto.GuncelleyenKullaniciId;
             //var oldRecord = GetLessonByIdAsync(lesson.Id);
             //lesson.EkleyenKullaniciId = oldRecord.ekl

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -7,7 +7,6 @@ using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Domain.DTOs.Lesson;
 using System.Security.Claims;
-using Domain.DTOs.Session;
 using Microsoft.AspNetCore.Identity;
 
 namespace YourNamespace.Controllers
@@ -17,31 +16,22 @@ namespace YourNamespace.Controllers
     public class StudentController : ControllerBase
     {
         private readonly IStudentService _studentService;
-        private readonly IFamilyService _familyService;
         private readonly UserManager<IdentityUser> _userManager;
 
-        public StudentController(IStudentService studentService, UserManager<IdentityUser> userManager, IFamilyService familyService)
+        public StudentController(IStudentService studentService, UserManager<IdentityUser> userManager)
         {
             _studentService = studentService;
             _userManager = userManager;
-            _familyService = familyService;
         }
 
         [HttpGet("GetAllAsync")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Personel")]
         public async Task<ActionResult<IEnumerable<StudentDto>>> GetAllAsync()
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             Guid? guidUser = Guid.TryParse(userId, out var guidUserId) ? guidUserId : (Guid?)null;
 
             var students = await _studentService.GetStudentsAsync(guidUser.Value);
-
-            // Retrieve the family names for each student
-            foreach (var student in students)
-            {
-                var family = await _familyService.GetFamilyByIdAsync(student.FamilyId);
-                student.FamilyName = family.Name;
-            }
 
             return Ok(students);
         }
@@ -58,9 +48,18 @@ namespace YourNamespace.Controllers
         }
 
         [HttpPost("AddAsync")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Personel")]
         public async Task<ActionResult<StudentDto>> AddAsync(CreateStudentDto createStudentDto)
         {
+            if (!string.IsNullOrEmpty(createStudentDto.TcKimlikNo))
+            {
+                var exists = await _studentService.ExistsByTcAsync(createStudentDto.TcKimlikNo);
+                if (exists)
+                {
+                    return BadRequest("Bu TC Kimlik Numarasına sahip başka bir öğrenci zaten kayıtlı.");
+                }
+            }
+
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             createStudentDto.EkleyenKullaniciId = Guid.TryParse(userId, out var guidUserId) ? guidUserId : (Guid?)null;
 
@@ -69,10 +68,18 @@ namespace YourNamespace.Controllers
         }
 
         [HttpPut("UpdateAsync")]
-        [Authorize(Roles = "Admin")]
-
+        [Authorize(Roles = "Admin,Personel")]
         public async Task<ActionResult<StudentDto>> UpdateAsync(UpdateStudentDto updateStudentDto)
         {
+            if (!string.IsNullOrEmpty(updateStudentDto.TcKimlikNo))
+            {
+                var exists = await _studentService.ExistsByTcAsync(updateStudentDto.TcKimlikNo, updateStudentDto.Id);
+                if (exists)
+                {
+                    return BadRequest("Bu TC Kimlik Numarasına sahip başka bir öğrenci zaten kayıtlı.");
+                }
+            }
+
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             updateStudentDto.GuncelleyenKullaniciId = Guid.TryParse(userId, out var guidUserId) ? guidUserId : (Guid?)null;
 
@@ -86,7 +93,7 @@ namespace YourNamespace.Controllers
         }
 
         [HttpDelete("DeleteAsync/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Personel")]
         public async Task<ActionResult> DeleteAsync(Guid id)
         {
             var result = await _studentService.DeleteStudentAsync(id);

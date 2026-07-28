@@ -12,10 +12,14 @@ using API;
 using System.IdentityModel.Tokens.Jwt;
 
 
+System.AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.SuppressAsyncSuffixInActionNames = false;
+});
 
 
 // Add CORS configuration
@@ -24,10 +28,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowSpecificOrigin",
         policy =>
         {
-            policy.WithOrigins("http://localhost:4200") // Add the Angular app's URL here
-            .WithOrigins("https://localhost:7209")
-            .WithOrigins("http://ders.tarikonal.com.tr")
-            .WithOrigins("https://ders.tarikonal.com.tr")
+            policy.AllowAnyOrigin()
                   .AllowAnyHeader()
                   .AllowAnyMethod();
         });
@@ -65,7 +66,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Add Identity services
 builder.Services.AddIdentity<IdentityUser, IdentityRole>()
@@ -122,17 +123,72 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddScoped<ILessonService, LessonService>();
 builder.Services.AddScoped<IStudentService, StudentService>();
-builder.Services.AddScoped<IFamilyService, FamilyService>();
-builder.Services.AddScoped<ITeacherService, TeacherService>();
-builder.Services.AddScoped<ISessionService, SessionService>();
+
+// CRM Services
+builder.Services.AddScoped<IVirtualPosService, MockVirtualPosService>();
+builder.Services.AddScoped<IPaymentPlanService, PaymentPlanService>();
+builder.Services.AddScoped<IAgingReportService, AgingReportService>();
+builder.Services.AddScoped<IParentPortalService, ParentPortalService>();
+builder.Services.AddScoped<IReminderService, ReminderService>();
+builder.Services.AddScoped<ICrmDashboardService, CrmDashboardService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 
 // Register AutoMapper
 builder.Services.AddAutoMapper(typeof(MappingProfile));
 
 var app = builder.Build();
 
-// Use CORS
+// Use CORS first to ensure headers are always present, even on errors
 app.UseCors("AllowSpecificOrigin");
+
+// Global Exception Handling Middleware to prevent CORS errors on server crashes
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[GLOBAL EXCEPTION] {ex}");
+
+        if (context.Response.HasStarted)
+        {
+            throw;
+        }
+
+        context.Response.StatusCode = 500;
+        context.Response.ContentType = "application/json";
+        
+        var response = new
+        {
+            message = "Sunucuda beklenmeyen bir hata oluştu.",
+            detail = ex.Message,
+            type = ex.GetType().Name
+        };
+
+        await context.Response.WriteAsJsonAsync(response);
+    }
+});
+
+// Run migrations automatically on startup
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<AppDbContext>();
+        context.Database.Migrate();
+        Console.WriteLine("Database migrated successfully.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine("An error occurred while migrating the database: " + ex.Message);
+    }
+}
+
+// Use Routing first
+app.UseRouting();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -143,12 +199,8 @@ if (app.Environment.IsDevelopment())
 //how to show swagger ui in production
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Swagger API V1"));
 
-app.UseRouting();
-
-
-
-//app.UseHttpsRedirection();
-app.UseAuthentication(); // Ensure authentication middleware is added
+//app.UseHttpsRedirection()
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();

@@ -1,8 +1,14 @@
-﻿namespace Domain.DTOs.Student;
+namespace Domain.DTOs.Student;
 
 public class CreateStudentDto
     {
         public string Name { get; set; }
-        public Guid FamilyId { get; set; }
+        public Guid? ParentId { get; set; }
+        public string? TcKimlikNo { get; set; }
+        public string? Gender { get; set; }
+        public Guid? BranchId { get; set; }
+        public int? Level { get; set; }
+        public Guid? ClassroomId { get; set; }
+        public string? StudentNumber { get; set; }
         public Guid? EkleyenKullaniciId { get; set; }
 }

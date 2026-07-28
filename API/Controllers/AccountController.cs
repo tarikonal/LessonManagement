@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
@@ -6,6 +6,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
 using Domain.DTOs.Account;
 using Microsoft.Extensions.Configuration;
 using Infrastructure.Services;
@@ -62,6 +65,7 @@ namespace API.Controllers
             return BadRequest(result.Errors);
         }
 
+        [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto model)
         {
@@ -92,9 +96,93 @@ namespace API.Controllers
             return Unauthorized();
         }
 
+        [HttpGet("GetAll")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAll()
+        {
+            var users = await _userManager.Users.ToListAsync();
+            var userDtos = new List<UserDto>();
+            foreach (var user in users)
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+                userDtos.Add(new UserDto
+                {
+                    Id = user.Id,
+                    Username = user.UserName,
+                    Email = user.Email,
+                    RoleName = roles.FirstOrDefault() ?? "User"
+                });
+            }
+            return Ok(userDtos);
+        }
+
+        [HttpPost("Add")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Add([FromBody] RegisterDto model)
+        {
+            var user = new IdentityUser { UserName = model.Username, Email = model.Email };
+            var result = await _userManager.CreateAsync(user, model.Password);
+
+            if (result.Succeeded)
+            {
+                if (string.IsNullOrEmpty(model.RoleName)) { model.RoleName = "User"; }
+                
+                if (!await _roleManager.RoleExistsAsync(model.RoleName))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole(model.RoleName));
+                }
+
+                await _userManager.AddToRoleAsync(user, model.RoleName);
+                return Ok(new { Message = "User added successfully" });
+            }
+
+            return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Description ?? "Kullanıcı oluşturulurken hata." });
+        }
+
+        [HttpPut("Update")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Update([FromBody] UserDto model)
+        {
+            var user = await _userManager.FindByIdAsync(model.Id);
+            if (user == null) return NotFound();
+
+            user.Email = model.Email;
+            user.UserName = model.Username;
+            
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded) return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Description });
+
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            if (!string.IsNullOrEmpty(model.RoleName) && !currentRoles.Contains(model.RoleName))
+            {
+                await _userManager.RemoveFromRolesAsync(user, currentRoles);
+                if (!await _roleManager.RoleExistsAsync(model.RoleName))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole(model.RoleName));
+                }
+                await _userManager.AddToRoleAsync(user, model.RoleName);
+            }
+
+            return Ok(new { Message = "User updated successfully" });
+        }
+
+        [HttpDelete("Delete/{id}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            var result = await _userManager.DeleteAsync(user);
+            if (result.Succeeded)
+            {
+                return Ok(new { Message = "User deleted successfully" });
+            }
+
+            return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Description });
+        }
+
         [HttpPost("create-role")]
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        //[Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateRole([FromBody] CreateRoleDto model)
         {
             if (!await _roleManager.RoleExistsAsync(model.RoleName))
@@ -118,7 +206,7 @@ namespace API.Controllers
 
             // Read JWT settings from appsettings.json
             var jwtSettings = _configuration.GetSection("JwtSettings");
-            var key = Encoding.ASCII.GetBytes(jwtSettings["SecretKey"]);
+            var key = Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]);
             var tokenLifeTime = (double)Convert.ChangeType(_configuration["JwtSettings:TokenLifeTime"], typeof(double));
 
             var tokenDescriptor = new SecurityTokenDescriptor
