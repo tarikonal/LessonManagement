@@ -20,6 +20,48 @@ jobs:
       - name: Publish
         run: dotnet publish API/API.csproj -c Release -o ./publish
 
+      - name: Write production appsettings from secrets
+        env:
+          DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
+          JWT_AUDIENCE: ${{ secrets.JWT_AUDIENCE }}
+        run: |
+          python3 << 'PY'
+          import json, os, sys
+
+          required = ["DB_CONNECTION_STRING", "JWT_SECRET_KEY"]
+          missing = [k for k in required if not os.environ.get(k)]
+          if missing:
+              print("Missing GitHub Secrets:", ", ".join(missing), file=sys.stderr)
+              sys.exit(1)
+
+          settings = {
+              "ConnectionStrings": {
+                  "DefaultConnection": os.environ["DB_CONNECTION_STRING"]
+              },
+              "JwtSettings": {
+                  "SecretKey": os.environ["JWT_SECRET_KEY"],
+                  "ValidIssuer": os.environ.get("JWT_ISSUER") or "BJK",
+                  "ValidAudience": os.environ.get("JWT_AUDIENCE") or "BJK",
+                  "TokenLifeTime": 15
+              },
+              "Logging": {
+                  "LogLevel": {
+                      "Default": "None",
+                      "Microsoft": "None",
+                      "Microsoft.AspNetCore": "None"
+                  }
+              },
+              "AllowedHosts": "*"
+          }
+
+          with open("publish/appsettings.json", "w", encoding="utf-8") as f:
+              json.dump(settings, f, indent=2)
+              f.write("\n")
+          print("Production appsettings.json written from secrets.")
+          PY
+
       - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -27,6 +69,5 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./publish/
-          # Plesk'te genelde /httpdocs/ — Secrets'ta FTP_SERVER_DIR olarak ayarla
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
           dangerous-clean-slate: false
