@@ -103,19 +103,6 @@ builder.Services.AddAuthentication(options =>
         //IssuerSigningKey = new SymmetricSecurityKey(key)
     };
 
-    options.Events = new JwtBearerEvents
-    {
-        OnAuthenticationFailed = context =>
-        {
-            Console.WriteLine("OnAuthenticationFailed: " + context.Exception.Message);
-            return Task.CompletedTask;
-        },
-        OnTokenValidated = context =>
-        {
-            Console.WriteLine("OnTokenValidated: " + context.SecurityToken);
-            return Task.CompletedTask;
-        }
-    };
 });
 
 
@@ -148,10 +135,8 @@ app.Use(async (context, next) =>
     {
         await next();
     }
-    catch (Exception ex)
+    catch (Exception)
     {
-        Console.WriteLine($"[GLOBAL EXCEPTION] {ex}");
-
         if (context.Response.HasStarted)
         {
             throw;
@@ -159,32 +144,19 @@ app.Use(async (context, next) =>
 
         context.Response.StatusCode = 500;
         context.Response.ContentType = "application/json";
-        
-        var response = new
-        {
-            message = "Sunucuda beklenmeyen bir hata oluştu.",
-            detail = ex.Message,
-            type = ex.GetType().Name
-        };
 
-        await context.Response.WriteAsJsonAsync(response);
+        await context.Response.WriteAsJsonAsync(new
+        {
+            message = "Sunucuda beklenmeyen bir hata oluştu."
+        });
     }
 });
 
 // Run migrations automatically on startup
 using (var scope = app.Services.CreateScope())
 {
-    var services = scope.ServiceProvider;
-    try
-    {
-        var context = services.GetRequiredService<AppDbContext>();
-        context.Database.Migrate();
-        Console.WriteLine("Database migrated successfully.");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine("An error occurred while migrating the database: " + ex.Message);
-    }
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    context.Database.Migrate();
 }
 
 // Use Routing first
