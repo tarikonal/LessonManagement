@@ -1,77 +1,105 @@
-# Private Lesson API Application
+# LessonManagement CRM
 
-## Description
+ASP.NET Core API for course providers — enrollments, parents, installments, and receivables in one place.
 
-This API application is designed to manage the data of students taking private lessons and the teachers providing those lessons. Families can track the lessons and fees for the lessons taken by individuals, while teachers can register their students using surname and family information and keep track of the fees for the private lessons they provide.
-You must create at least one admin and one user account to access the API endpoints. The admin account can manage all the data in the system, while the user account can only access the data related to the user's family.
-Project uses JWT token based authentication and authorization for user roles. You can not access the API endpoints without a valid token.
+Designed for an English language school, but usable by any institution that sells courses: language schools, exam prep centers, music schools, tutoring chains, and similar businesses.
 
 ---
 
-## Features
+## What it does
 
-- **Student Tracking:**
-    - Record the lesson information of students and the private lesson teachers.
-    - Maintain details of the private lessons taken by students (subject, duration, date, and time).
+| Area | Capabilities |
+|------|----------------|
+| **Organization** | Branches, classrooms, academic periods, course/lesson catalog, level-based pricing |
+| **People** | Students, parents (veli), student–parent relationships |
+| **Sales** | Enrollments (contracts), payment plans, installments |
+| **Collections** | Payments, aging / receivables reporting, payment reminders |
+| **Portals** | Parent portal endpoints, CRM dashboard |
+| **Security** | JWT authentication & role-based access |
 
-- **Teacher Tracking:**
-    - Register students by entering the surname and family information of the private lesson teachers.
-    - Record and manage the fees for the lessons provided by teachers.
-
-- **For Families:**
-    - Provides a structure for families to track the private lessons taken by individuals and the fees for these lessons.
-    - Makes it easy for families to monitor payment transactions and lesson details.
-
----
-
-## API Structure
-
-### Endpoints
-
-- **/api/account**: Endpoint for managing user accounts. Admin and User roles are adviced to create.
-    - Perform GET, POST, PUT, DELETE operations to manage 
-
-- **/api/student**: Endpoint for managing student information.
-    - Perform GET, POST, PUT, DELETE operations to manage student data.
-    
-- **/api/teacher**: Endpoint for managing information of private lesson teachers.
-    - Perform GET, POST, PUT, DELETE operations to manage teacher records.
-
-- **/api/lesson**: Endpoint for tracking private lessons.
-    - Manage details of lessons between students and teachers (duration, subject, fee, etc.).
-    
-- **/api/family**: Endpoint for families to monitor the lessons and fees for individuals.
-    - Supports more than one family for families and teachers because you may have more than one student taking lessons in a family.
-
-- - **/api/session**: Endpoint for connecting lessons,students and teachers for a specific lesson session taken in any period of time.
-    - Track payments and payment dates for lessons.
----
-
-## Technology Stack
-
-- **.NET 8**: The application is built using .NET 8, leveraging the latest features and improvements.
-- **C# 12.0**: The codebase utilizes C# 12.0, ensuring modern and efficient coding practices.
-- **ASP.NET Core**: The API is developed using ASP.NET Core, providing a robust and scalable framework for building web APIs.
+Typical flow: create branch & period → register student + parent → enroll in a course → generate a payment plan → collect installments → track overdue balances.
 
 ---
 
-## Getting Started
+## Stack
+
+- **.NET 10** / ASP.NET Core Web API  
+- **EF Core 8** + **SQL Server**  
+- **ASP.NET Identity** + **JWT**  
+- Automatic schema migrate on startup (`Database.Migrate()`)  
+- Optional GitHub Actions → FTP deploy (GüzelHosting / Plesk-style Windows hosting)
+
+```
+API/             Controllers, JWT, Swagger
+Domain/          Entities, DTOs, enums
+Infrastructure/  EF Core, migrations, services
+```
+
+---
+
+## API surface (high level)
+
+| Controller | Purpose |
+|------------|---------|
+| `/api/account` | Register / login, JWT |
+| `/api/branches` | Branches |
+| `/api/classrooms` | Classrooms |
+| `/api/academicperiods` | Academic periods |
+| `/api/lesson` | Courses / lessons |
+| `/api/levelprices` | Prices by language level |
+| `/api/student` | Students |
+| `/api/parents` | Parents |
+| `/api/enrollments` | Contracts / enrollments |
+| `/api/paymentplans` | Payment plans |
+| `/api/installments` | Installments |
+| `/api/payments` | Payment records |
+| `/api/reminders` | Payment reminders |
+| `/api/crmreports` | Aging & collection reports |
+| `/api/crmdashboard` | Dashboard aggregates |
+| `/api/parentportal` | Parent-facing views |
+
+Swagger is available when the API is running (`/swagger`).
+
+---
+
+## Getting started
 
 ### Prerequisites
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [Visual Studio 2022](https://visualstudio.microsoft.com/vs/) or any other compatible IDE
+- .NET 10 SDK  
+- SQL Server or LocalDB  
 
-### Installation
+### Local run
 
-1. Clone the repository:
-2. Navigate to the project directory:
-3. Open the project in Visual Studio or any other compatible IDE.
-4. Build the project to restore the dependencies.
-5. Run the application to start the API server.
-6. Access the API endpoints using the base URL.
-7. Start making requests to the API to manage student, teacher, lesson, and family data.
-8. Enjoy the features of the Private Lesson API Application!
-9. For more information, refer to the API documentation.
-10. For any issues or queries, please contact the development team.
-11. Happy coding!
+1. Clone the repo.
+2. Set `ConnectionStrings:DefaultConnection` in `API/appsettings.json` (LocalDB example is already there).
+3. Restore & run:
+
+```bash
+dotnet restore
+dotnet run --project API
+```
+
+On first start, EF applies migrations and creates the database schema.
+
+Create at least one admin (and optionally a user) via `/api/account` before calling protected endpoints.
+
+### Production notes
+
+- Put live connection string and JWT secret in **GitHub Actions secrets** (not in the repo). Deploy workflow writes `appsettings.json` at publish time.
+- Target hosting needs the **ASP.NET Core 10** runtime / Hosting Bundle.
+- Prefer an **empty** SQL Server database for the first CRM deploy so `InitialCreate` can run cleanly.
+
+---
+
+## TODO
+
+- [ ] **Real virtual POS / credit-card integration** — payment recording and installment status exist; live bank/POS (3-D Secure, callback, reconciliation) is not wired yet. Current POS path is mock/placeholder for development.
+- [ ] Production-ready email/SMS provider configuration for reminders (channel model exists; provider hardening TBD).
+- [ ] Frontend / admin UI (this repository is the API backend).
+
+---
+
+## License / use
+
+Built as an operational CRM for course businesses. Fork and adapt to your institution’s pricing, branches, and collection rules.
