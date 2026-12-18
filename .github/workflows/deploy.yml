@@ -36,9 +36,14 @@ jobs:
               print("Missing GitHub Secrets:", ", ".join(missing), file=sys.stderr)
               sys.exit(1)
 
+          # Secret'ta JSON alışkanlığıyla \\ yazıldıysa SQL instance için tek \ olsun
+          conn = os.environ["DB_CONNECTION_STRING"]
+          while "\\\\" in conn:
+              conn = conn.replace("\\\\", "\\")
+
           settings = {
               "ConnectionStrings": {
-                  "DefaultConnection": os.environ["DB_CONNECTION_STRING"]
+                  "DefaultConnection": conn
               },
               "JwtSettings": {
                   "SecretKey": os.environ["JWT_SECRET_KEY"],

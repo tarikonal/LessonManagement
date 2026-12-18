@@ -140,17 +140,18 @@ namespace Infrastructure.Data
                 .HasForeignKey(p => p.EnrollmentId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // SQL Server: multiple cascade paths engeli — yalnız Enrollment→Payment cascade kalsın
             modelBuilder.Entity<Payment>()
                 .HasOne(p => p.Installment)
                 .WithMany(i => i.Payments)
                 .HasForeignKey(p => p.InstallmentId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Payment>()
                 .HasOne(p => p.Parent)
                 .WithMany(pt => pt.Payments)
                 .HasForeignKey(p => p.ParentId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // PaymentReminder
             modelBuilder.Entity<PaymentReminder>()
@@ -189,11 +190,19 @@ namespace Infrastructure.Data
                 .HasForeignKey(s => s.ClassroomId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Classroom Seeds
+            var seedDate = DateTime.SpecifyKind(DateTime.Parse("2026-05-25"), DateTimeKind.Utc);
+            var branchMerkez = Guid.Parse("933a2aae-06a1-4885-a9e3-5b41a9871f21");
+            var branchSube = Guid.Parse("e643295b-d437-4cb8-99ae-6a0b9412253e");
+
+            modelBuilder.Entity<Branch>().HasData(
+                new Branch { Id = branchMerkez, Name = "Merkez", AktifMi = true, EklemeTarihi = seedDate },
+                new Branch { Id = branchSube, Name = "Şube", AktifMi = true, EklemeTarihi = seedDate }
+            );
+
             modelBuilder.Entity<Classroom>().HasData(
-                new Classroom { Id = Guid.Parse("aaaaaaaa-1111-1111-1111-aaaaaaaaaaaa"), Name = "10-A", BranchId = Guid.Parse("933a2aae-06a1-4885-a9e3-5b41a9871f21"), AktifMi = true, EklemeTarihi = DateTime.SpecifyKind(DateTime.Parse("2026-05-25"), DateTimeKind.Utc) },
-                new Classroom { Id = Guid.Parse("bbbbbbbb-2222-2222-2222-bbbbbbbbbbbb"), Name = "B2-Güz", BranchId = Guid.Parse("e643295b-d437-4cb8-99ae-6a0b9412253e"), AktifMi = true, EklemeTarihi = DateTime.SpecifyKind(DateTime.Parse("2026-05-25"), DateTimeKind.Utc) },
-                new Classroom { Id = Guid.Parse("cccccccc-3333-3333-3333-cccccccccccc"), Name = "Prep-1", BranchId = Guid.Parse("933a2aae-06a1-4885-a9e3-5b41a9871f21"), AktifMi = true, EklemeTarihi = DateTime.SpecifyKind(DateTime.Parse("2026-05-25"), DateTimeKind.Utc) }
+                new Classroom { Id = Guid.Parse("aaaaaaaa-1111-1111-1111-aaaaaaaaaaaa"), Name = "10-A", BranchId = branchMerkez, AktifMi = true, EklemeTarihi = seedDate },
+                new Classroom { Id = Guid.Parse("bbbbbbbb-2222-2222-2222-bbbbbbbbbbbb"), Name = "B2-Güz", BranchId = branchSube, AktifMi = true, EklemeTarihi = seedDate },
+                new Classroom { Id = Guid.Parse("cccccccc-3333-3333-3333-cccccccccccc"), Name = "Prep-1", BranchId = branchMerkez, AktifMi = true, EklemeTarihi = seedDate }
             );
         }
     }

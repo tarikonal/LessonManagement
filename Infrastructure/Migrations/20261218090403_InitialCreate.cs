@@ -516,23 +516,22 @@ namespace Infrastructure.Migrations
                         column: x => x.InstallmentId,
                         principalTable: "Installments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Payments_Parents_ParentId",
                         column: x => x.ParentId,
                         principalTable: "Parents",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.InsertData(
-                table: "Classrooms",
-                columns: new[] { "Id", "AktifMi", "BranchId", "EklemeTarihi", "EkleyenKullaniciId", "GuncellemeTarihi", "GuncelleyenKullaniciId", "Name" },
+                table: "Branches",
+                columns: new[] { "Id", "Address", "AktifMi", "EklemeTarihi", "EkleyenKullaniciId", "Email", "GuncellemeTarihi", "GuncelleyenKullaniciId", "Name", "Phone" },
                 values: new object[,]
                 {
-                    { new Guid("aaaaaaaa-1111-1111-1111-aaaaaaaaaaaa"), true, new Guid("933a2aae-06a1-4885-a9e3-5b41a9871f21"), new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, "10-A" },
-                    { new Guid("bbbbbbbb-2222-2222-2222-bbbbbbbbbbbb"), true, new Guid("e643295b-d437-4cb8-99ae-6a0b9412253e"), new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, "B2-Güz" },
-                    { new Guid("cccccccc-3333-3333-3333-cccccccccccc"), true, new Guid("933a2aae-06a1-4885-a9e3-5b41a9871f21"), new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, "Prep-1" }
+                    { new Guid("933a2aae-06a1-4885-a9e3-5b41a9871f21"), null, true, new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, null, "Merkez", null },
+                    { new Guid("e643295b-d437-4cb8-99ae-6a0b9412253e"), null, true, new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, null, "Şube", null }
                 });
 
             migrationBuilder.InsertData(
@@ -549,6 +548,16 @@ namespace Infrastructure.Migrations
                     { new Guid("77777777-7777-7777-7777-777777777777"), true, null, null, null, null, 6, 9000m },
                     { new Guid("88888888-8888-8888-8888-888888888888"), true, null, null, null, null, 7, 10000m },
                     { new Guid("99999999-9999-9999-9999-999999999999"), true, null, null, null, null, 8, 5500m }
+                });
+
+            migrationBuilder.InsertData(
+                table: "Classrooms",
+                columns: new[] { "Id", "AktifMi", "BranchId", "EklemeTarihi", "EkleyenKullaniciId", "GuncellemeTarihi", "GuncelleyenKullaniciId", "Name" },
+                values: new object[,]
+                {
+                    { new Guid("aaaaaaaa-1111-1111-1111-aaaaaaaaaaaa"), true, new Guid("933a2aae-06a1-4885-a9e3-5b41a9871f21"), new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, "10-A" },
+                    { new Guid("bbbbbbbb-2222-2222-2222-bbbbbbbbbbbb"), true, new Guid("e643295b-d437-4cb8-99ae-6a0b9412253e"), new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, "B2-Güz" },
+                    { new Guid("cccccccc-3333-3333-3333-cccccccccccc"), true, new Guid("933a2aae-06a1-4885-a9e3-5b41a9871f21"), new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc), null, null, null, "Prep-1" }
                 });
 
             migrationBuilder.CreateIndex(

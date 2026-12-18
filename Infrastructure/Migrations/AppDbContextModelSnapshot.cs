@@ -95,6 +95,22 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Branches");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("933a2aae-06a1-4885-a9e3-5b41a9871f21"),
+                            AktifMi = true,
+                            EklemeTarihi = new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Merkez"
+                        },
+                        new
+                        {
+                            Id = new Guid("e643295b-d437-4cb8-99ae-6a0b9412253e"),
+                            AktifMi = true,
+                            EklemeTarihi = new DateTime(2026, 5, 25, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Şube"
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Classroom", b =>
@@ -976,12 +992,12 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.Installment", "Installment")
                         .WithMany("Payments")
                         .HasForeignKey("InstallmentId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.Parent", "Parent")
                         .WithMany("Payments")
                         .HasForeignKey("ParentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Enrollment");
